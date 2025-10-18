@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة الحسابات اليومية</title>
+    <!-- مكتبة SheetJS لتصدير Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2ecc71;
+            --danger-color: #e74c3c;
+            --light-color: #f8f9fa;
+            --dark-color: #343a40;
+            --gray-color: #6c757d;
+            --border-radius: 8px;
+            --box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s ease;
+        }
+
+        /* أنماط الوضع النهاري */
+        body.light-mode {
+            --bg-color: #f5f7fa;
+            --card-bg: #ffffff;
+            --text-color: #343a40;
+            --border-color: #dee2e6;
+            --header-bg: #ffffff;
+            --table-header-bg: #f8f9fa;
+            --table-row-even: #f8f9fa;
+            --table-row-hover: #e9ecef;
+        }
+
+        /* أنماط الوضع الليلي */
+        body.dark-mode {
+            --bg-color: #1a1a2e;
+            --card-bg: #16213e;
+            --text-color: #e9ecef;
+            --border-color: #2d3748;
+            --header-bg: #0f3460;
+            --table-header-bg: #0f3460;
+            --table-row-even: #1e2a4a;
+            --table-row-hover: #2d3748;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            transition: var(--transition);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background-color: var(--header-bg);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            margin-bottom: 20px;
+            text-align: center;
+            transition: var(--transition);
+        }
+
+        header h1 {
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        .datetime {
+            font-size: 1.1rem;
+            color: var(--gray-color);
+        }
+
+        .theme-toggle {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: var(--transition);
+        }
+
+        .theme-toggle:hover {
+            background: #2980b9;
+        }
+
+        .stats-container {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background-color: var(--card-bg);
+            padding: 15px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            flex: 1;
+            min-width: 200px;
+            text-align: center;
+            transition: var(--transition);
+        }
+
+        .stat-card.income {
+            border-top: 4px solid var(--secondary-color);
+        }
+
+        .stat-card.expense {
+            border-top: 4px solid var(--danger-color);
+        }
+
+        .stat-card.balance {
+            border-top: 4px solid var(--primary-color);
+        }
+
+        .stat-card.ratio {
+            border-top: 4px solid #f39c12;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .entry-form {
+            background-color: var(--card-bg);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            margin-bottom: 20px;
+            transition: var(--transition);
+        }
+
+        .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .form-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            background-color: var(--card-bg);
+            color: var(--text-color);
+            transition: var(--transition);
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+        }
+
+        .btn {
+            padding: 10px 15px;
+            border: none;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #2980b9;
+        }
+
+        .btn-success {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background-color: #27ae60;
+        }
+
+        .btn-danger {
+            background-color: var(--danger-color);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: #c0392b;
+        }
+
+        .btn-export {
+            background-color: #9b59b6;
+            color: white;
+        }
+
+        .btn-export:hover {
+            background-color: #8e44ad;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+        }
+
+        .records-section {
+            background-color: var(--card-bg);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            margin-bottom: 20px;
+            transition: var(--transition);
+        }
+
+        .section-title {
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--primary-color);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: right;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            background-color: var(--table-header-bg);
+            font-weight: 600;
+        }
+
+        tr:nth-child(even) {
+            background-color: var(--table-row-even);
+        }
+
+        tr:hover {
+            background-color: var(--table-row-hover);
+        }
+
+        .income-amount {
+            color: var(--secondary-color);
+            font-weight: 500;
+        }
+
+        .expense-amount {
+            color: var(--danger-color);
+            font-weight: 500;
+        }
+
+        .history-section {
+            background-color: var(--card-bg);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            transition: var(--transition);
+        }
+
+        .history-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .dropdown-add {
+            color: var(--primary-color);
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background-color: var(--card-bg);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            width: 90%;
+            max-width: 400px;
+            box-shadow: var(--box-shadow);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-color);
+        }
+
+        @media (max-width: 768px) {
+            .form-row {
+                flex-direction: column;
+            }
+            
+            .form-group {
+                width: 100%;
+            }
+            
+            .stats-container {
+                flex-direction: column;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .search-box {
+                width: 100%;
+            }
+            
+            table {
+                display: block;
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+<body class="light-mode">
+    <div class="container">
+        <header>
+            <button class="theme-toggle" id="themeToggle">الوضع الليلي</button>
+            <h1>إدارة الحسابات اليومية</h1>
+            <div class="datetime" id="currentDateTime"></div>
+        </header>
+
+        <div class="stats-container">
+            <div class="stat-card income">
+                <h3>إجمالي الدخل</h3>
+                <div class="stat-value" id="totalIncome">0.00</div>
+                <p>جنيه مصري</p>
+            </div>
+            <div class="stat-card expense">
+                <h3>إجمالي المصروف</h3>
+                <div class="stat-value" id="totalExpense">0.00</div>
+                <p>جنيه مصري</p>
+            </div>
+            <div class="stat-card balance">
+                <h3>المتبقي</h3>
+                <div class="stat-value" id="remainingBalance">0.00</div>
+                <p>جنيه مصري</p>
+            </div>
+            <div class="stat-card ratio">
+                <h3>نسبة المصروف للدخل</h3>
+                <div class="stat-value" id="expenseRatio">0%</div>
+                <p>من إجمالي الدخل</p>
+            </div>
+        </div>
+
+        <section class="entry-form">
+            <h2 class="section-title">إدخال معاملة جديدة</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="transactionType">نوع المعاملة</label>
+                    <select id="transactionType">
+                        <option value="income">دخل</option>
+                        <option value="expense">مصروف</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="amount">المبلغ</label>
+                    <input type="number" id="amount" placeholder="أدخل المبلغ" min="0" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label for="category">الفئة</label>
+                    <select id="category">
+                        <!-- سيتم ملؤها بالجافاسكريبت -->
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="description">الوصف (اختياري)</label>
+                    <input type="text" id="description" placeholder="وصف المعاملة">
+                </div>
+                <div class="form-group" style="display: flex; align-items: flex-end;">
+                    <button class="btn btn-primary" id="addTransaction">إضافة المعاملة</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="records-section">
+            <div class="controls">
+                <h2 class="section-title">سجل اليوم</h2>
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="ابحث في السجل...">
+                </div>
+                <button class="btn btn-export" id="exportToday">تصدير اليوم إلى Excel</button>
+            </div>
+            <table id="recordsTable">
+                <thead>
+                    <tr>
+                        <th>التاريخ</th>
+                        <th>الساعة</th>
+                        <th>النوع</th>
+                        <th>الوصف</th>
+                        <th>الدخل</th>
+                        <th>المصروف</th>
+                        <th>المتبقي</th>
+                    </tr>
+                </thead>
+                <tbody id="recordsBody">
+                    <!-- سيتم ملؤها بالجافاسكريبت -->
+                </tbody>
+            </table>
+        </section>
+
+        <section class="history-section">
+            <h2 class="section-title">عرض تقارير الأيام السابقة</h2>
+            <div class="history-controls">
+                <select id="historyDateSelect">
+                    <option value="">اختر تاريخًا لعرضه</option>
+                </select>
+                <button class="btn btn-primary" id="loadHistory">عرض السجل</button>
+                <button class="btn btn-success" id="backToToday">العودة لليوم الحالي</button>
+                <button class="btn btn-export" id="exportHistory">تصدير المحدد إلى Excel</button>
+            </div>
+            <div id="historyRecords" class="hidden">
+                <table id="historyTable">
+                    <thead>
+                        <tr>
+                            <th>التاريخ</th>
+                            <th>الساعة</th>
+                            <th>النوع</th>
+                            <th>الوصف</th>
+                            <th>الدخل</th>
+                            <th>المصروف</th>
+                            <th>المتبقي</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyBody">
+                        <!-- سيتم ملؤها بالجافاسكريبت -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <!-- نافذة إضافة فئة جديدة -->
+    <div id="addCategoryModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">إضافة فئة جديدة</h3>
+                <button class="close-modal" id="closeModal">&times;</button>
+            </div>
+            <div class="form-group">
+                <label for="newCategoryName">اسم الفئة الجديدة</label>
+                <input type="text" id="newCategoryName" placeholder="أدخل اسم الفئة">
+            </div>
+            <div style="margin-top: 15px; text-align: left;">
+                <button class="btn btn-success" id="saveNewCategory">حفظ</button>
+                <button class="btn btn-danger" id="cancelNewCategory">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== تهيئة المتغيرات العامة ==========
+        let currentDate = new Date().toISOString().split('T')[0]; // التاريخ الحالي بصيغة YYYY-MM-DD
+        let incomeCategories = ['مرتب', 'مشروع', 'هدايا', 'استثمار'];
+        let expenseCategories = ['أكل', 'مواصلات', 'كهرباء', 'إيجار', 'تسوق'];
+        let isAddingCategory = false;
+        let currentCategoryType = ''; // 'income' أو 'expense'
+
+        // ========== تهيئة التطبيق عند التحميل ==========
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+            updateDateTime();
+            setInterval(updateDateTime, 1000); // تحديث التاريخ والوقت كل ثانية
+        });
+
+        // ========== وظائف التهيئة ==========
+        function initializeApp() {
+            // تحميل البيانات من LocalStorage
+            loadCategories();
+            loadRecords();
+            
+            // تهيئة الأحداث
+            setupEventListeners();
+            
+            // تحميل تفضيلات الوضع (نهاري/ليلي)
+            loadThemePreference();
+            
+            // تحديث الإحصائيات
+            updateStats();
+            
+            // تحديث قائمة التواريخ السابقة
+            updateHistoryDates();
+        }
+
+        function setupEventListeners() {
+            // أحداث الأزرار
+            document.getElementById('addTransaction').addEventListener('click', addTransaction);
+            document.getElementById('exportToday').addEventListener('click', exportTodayToExcel);
+            document.getElementById('loadHistory').addEventListener('click', loadHistoryRecords);
+            document.getElementById('backToToday').addEventListener('click', showTodayRecords);
+            document.getElementById('exportHistory').addEventListener('click', exportHistoryToExcel);
+            document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+            
+            // أحداث البحث
+            document.getElementById('searchInput').addEventListener('input', filterRecords);
+            
+            // أحداث النافذة المنبثقة
+            document.getElementById('closeModal').addEventListener('click', closeCategoryModal);
+            document.getElementById('cancelNewCategory').addEventListener('click', closeCategoryModal);
+            document.getElementById('saveNewCategory').addEventListener('click', saveNewCategory);
+            
+            // حدث تغيير نوع المعاملة
+            document.getElementById('transactionType').addEventListener('change', updateCategoryDropdown);
+            
+            // حدث القائمة المنسدلة للفئات
+            document.getElementById('category').addEventListener('change', handleCategorySelection);
+            
+            // تحديث الفئات عند التحميل الأولي
+            updateCategoryDropdown();
+        }
+
+        // ========== إدارة الفئات ==========
+        function loadCategories() {
+            // تحميل فئات الدخل من LocalStorage
+            const savedIncomeCategories = localStorage.getItem('incomeCategories');
+            if (savedIncomeCategories) {
+                incomeCategories = JSON.parse(savedIncomeCategories);
+            }
+            
+            // تحميل فئات المصروف من LocalStorage
+            const savedExpenseCategories = localStorage.getItem('expenseCategories');
+            if (savedExpenseCategories) {
+                expenseCategories = JSON.parse(savedExpenseCategories);
+            }
+        }
+
+        function saveCategories() {
+            // حفظ فئات الدخل في LocalStorage
+            localStorage.setItem('incomeCategories', JSON.stringify(incomeCategories));
+            
+            // حفظ فئات المصروف في LocalStorage
+            localStorage.setItem('expenseCategories', JSON.stringify(expenseCategories));
+        }
+
+        function updateCategoryDropdown() {
+            const transactionType = document.getElementById('transactionType').value;
+            const categorySelect = document.getElementById('category');
+            
+            // مسح الخيارات الحالية
+            categorySelect.innerHTML = '';
+            
+            // تحديد الفئات المناسبة بناءً على نوع المعاملة
+            const categories = transactionType === 'income' ? incomeCategories : expenseCategories;
+            
+            // إضافة الفئات إلى القائمة المنسدلة
+            categories.forEach(category => {
+                const option = document.createElement('option');
+                option.value = category;
+                option.textContent = category;
+                categorySelect.appendChild(option);
+            });
+            
+            // إضافة خيار "إضافة +" في النهاية
+            const addOption = document.createElement('option');
+            addOption.value = 'add_new';
+            addOption.textContent = 'إضافة +';
+            addOption.className = 'dropdown-add';
+            categorySelect.appendChild(addOption);
+        }
+
+        function handleCategorySelection() {
+            const categorySelect = document.getElementById('category');
+            const selectedValue = categorySelect.value;
+            
+            if (selectedValue === 'add_new') {
+                currentCategoryType = document.getElementById('transactionType').value;
+                openCategoryModal();
+            }
+        }
+
+        function openCategoryModal() {
+            const modal = document.getElementById('addCategoryModal');
+            const modalTitle = document.getElementById('modalTitle');
+            
+            // تحديث عنوان النافذة بناءً على نوع الفئة
+            modalTitle.textContent = currentCategoryType === 'income' 
+                ? 'إضافة فئة دخل جديدة' 
+                : 'إضافة فئة مصروف جديدة';
+            
+            // إظهار النافذة ومسح حقل الإدخال
+            document.getElementById('newCategoryName').value = '';
+            modal.classList.remove('hidden');
+            isAddingCategory = true;
+        }
+
+        function closeCategoryModal() {
+            document.getElementById('addCategoryModal').classList.add('hidden');
+            isAddingCategory = false;
+            
+            // إعادة تعيين القائمة المنسدلة للفئات
+            document.getElementById('category').selectedIndex = 0;
+        }
+
+        function saveNewCategory() {
+            const newCategoryName = document.getElementById('newCategoryName').value.trim();
+            
+            if (newCategoryName) {
+                // إضافة الفئة الجديدة إلى القائمة المناسبة
+                if (currentCategoryType === 'income') {
+                    incomeCategories.push(newCategoryName);
+                } else {
+                    expenseCategories.push(newCategoryName);
+                }
+                
+                // حفظ الفئات في LocalStorage
+                saveCategories();
+                
+                // تحديث القائمة المنسدلة
+                updateCategoryDropdown();
+                
+                // تحديد الفئة الجديدة في القائمة المنسدلة
+                const categorySelect = document.getElementById('category');
+                categorySelect.value = newCategoryName;
+                
+                // إغلاق النافذة
+                closeCategoryModal();
+            } else {
+                alert('يرجى إدخال اسم الفئة');
+            }
+        }
+
+        // ========== إدارة السجلات ==========
+        function loadRecords() {
+            // التحقق مما إذا كنا في يوم جديد
+            checkForNewDay();
+            
+            // تحميل سجلات اليوم الحالي
+            const todayRecords = localStorage.getItem(records_${currentDate});
+            
+            if (todayRecords) {
+                const records = JSON.parse(todayRecords);
+                displayRecords(records, 'recordsBody');
+            } else {
+                // إذا لم توجد سجلات لهذا اليوم، نبدأ بسجل فارغ
+                localStorage.setItem(records_${currentDate}, JSON.stringify([]));
+                displayRecords([], 'recordsBody');
+            }
+        }
+
+        function checkForNewDay() {
+            const today = new Date().toISOString().split('T')[0];
+            
+            // إذا كان اليوم مختلفًا عن اليوم المخزن
+            if (today !== currentDate) {
+                currentDate = today;
+                
+                // إنشاء سجل جديد لهذا اليوم
+                localStorage.setItem(records_${currentDate}, JSON.stringify([]));
+                
+                // تحديث العرض
+                loadRecords();
+                updateStats();
+            }
+        }
+
+        function addTransaction() {
+            const transactionType = document.getElementById('transactionType').value;
+            const amount = parseFloat(document.getElementById('amount').value);
+            const category = document.getElementById('category').value;
+            const description = document.getElementById('description').value.trim();
+            
+            // التحقق من صحة البيانات
+            if (!amount || amount <= 0 || !category || category === 'add_new') {
+                alert('يرجى ملء جميع الحقول بشكل صحيح');
+                return;
+            }
+            
+            // إنشاء كائن المعاملة
+            const now = new Date();
+            const transaction = {
+                id: Date.now(), // معرف فريد
+                date: now.toISOString().split('T')[0],
+                time: now.toTimeString().split(' ')[0],
+                type: transactionType,
+                category: category,
+                description: description || '-',
+                amount: amount,
+                balance: calculateNewBalance(transactionType, amount)
+            };
+            
+            // تحميل السجلات الحالية
+            const todayRecords = JSON.parse(localStorage.getItem(records_${currentDate}) || '[]');
+            
+            // إضافة المعاملة الجديدة
+            todayRecords.push(transaction);
+            
+            // حفظ السجلات المحدثة
+            localStorage.setItem(records_${currentDate}, JSON.stringify(todayRecords));
+            
+            // تحديث العرض
+            displayRecords(todayRecords, 'recordsBody');
+            updateStats();
+            
+            // مسح الحقول
+            document.getElementById('amount').value = '';
+            document.getElementById('description').value = '';
+            document.getElementById('category').selectedIndex = 0;
+        }
+
+        function calculateNewBalance(transactionType, amount) {
+            // تحميل السجلات الحالية
+            const todayRecords = JSON.parse(localStorage.getItem(records_${currentDate}) || '[]');
+            
+            // حساب الرصيد الحالي
+            let currentBalance = 0;
+            todayRecords.forEach(record => {
+                if (record.type === 'income') {
+                    currentBalance += record.amount;
+                } else {
+                    currentBalance -= record.amount;
+                }
+            });
+            
+            // حساب الرصيد الجديد
+            if (transactionType === 'income') {
+                return currentBalance + amount;
+            } else {
+                return currentBalance - amount;
+            }
+        }
+
+        function displayRecords(records, tableBodyId) {
+            const tableBody = document.getElementById(tableBodyId);
+            
+            // مسح الجدول الحالي
+            tableBody.innerHTML = '';
+            
+            // إذا لم توجد سجلات، عرض رسالة
+            if (records.length === 0) {
+                const row = document.createElement('tr');
+                const cell = document.createElement('td');
+                cell.colSpan = 7;
+                cell.textContent = 'لا توجد معاملات مسجلة';
+                cell.style.textAlign = 'center';
+                row.appendChild(cell);
+                tableBody.appendChild(row);
+                return;
+            }
+            
+            // عرض السجلات
+            records.forEach(record => {
+                const row = document.createElement('tr');
+                
+                // التاريخ
+                const dateCell = document.createElement('td');
+                dateCell.textContent = record.date;
+                row.appendChild(dateCell);
+                
+                // الوقت
+                const timeCell = document.createElement('td');
+                timeCell.textContent = record.time;
+                row.appendChild(timeCell);
+                
+                // النوع والفئة
+                const typeCell = document.createElement('td');
+                typeCell.textContent = ${record.type === 'income' ? 'دخل' : 'مصروف'} - ${record.category};
+                row.appendChild(typeCell);
+                
+                // الوصف
+                const descCell = document.createElement('td');
+                descCell.textContent = record.description;
+                row.appendChild(descCell);
+                
+                // الدخل
+                const incomeCell = document.createElement('td');
+                if (record.type === 'income') {
+                    incomeCell.textContent = record.amount.toFixed(2);
+                    incomeCell.className = 'income-amount';
+                } else {
+                    incomeCell.textContent = '-';
+                }
+                row.appendChild(incomeCell);
+                
+                // المصروف
+                const expenseCell = document.createElement('td');
+                if (record.type === 'expense') {
+                    expenseCell.textContent = record.amount.toFixed(2);
+                    expenseCell.className = 'expense-amount';
+                } else {
+                    expenseCell.textContent = '-';
+                }
+                row.appendChild(expenseCell);
+                
+                // المتبقي
+                const balanceCell = document.createElement('td');
+                balanceCell.textContent = record.balance.toFixed(2);
+                row.appendChild(balanceCell);
+                
+                tableBody.appendChild(row);
+            });
+        }
+
+        // ========== الإحصائيات ==========
+        function updateStats() {
+            // تحميل سجلات اليوم الحالي
+            const todayRecords = JSON.parse(localStorage.getItem(records_${currentDate}) || '[]');
+            
+            // حساب الإحصائيات
+            let totalIncome = 0;
+            let totalExpense = 0;
+            
+            todayRecords.forEach(record => {
+                if (record.type === 'income') {
+                    totalIncome += record.amount;
+                } else {
+                    totalExpense += record.amount;
+                }
+            });
+            
+            const remainingBalance = totalIncome - totalExpense;
+            const expenseRatio = totalIncome > 0 ? (totalExpense / totalIncome * 100) : 0;
+            
+            // تحديث العرض
+            document.getElementById('totalIncome').textContent = totalIncome.toFixed(2);
+            document.getElementById('totalExpense').textContent = totalExpense.toFixed(2);
+            document.getElementById('remainingBalance').textContent = remainingBalance.toFixed(2);
+            document.getElementById('expenseRatio').textContent = ${expenseRatio.toFixed(1)}%;
+        }
+
+        // ========== البحث والتصفية ==========
+        function filterRecords() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const tableBody = document.getElementById('recordsBody');
+            const rows = tableBody.getElementsByTagName('tr');
+            
+            // إذا كان حقل البحث فارغًا، عرض كل الصفوف
+            if (!searchTerm) {
+                for (let i = 0; i < rows.length; i++) {
+                    rows[i].style.display = '';
+                }
+                return;
+            }
+            
+            // تصفية الصفوف بناءً على مصطلح البحث
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                const cells = row.getElementsByTagName('td');
+                let match = false;
+                
+                // التحقق من كل خلية في الصف (باستثناء خلية الرصيد)
+                for (let j = 0; j < cells.length - 1; j++) {
+                    const cellText = cells[j].textContent.toLowerCase();
+                    if (cellText.includes(searchTerm)) {
+                        match = true;
+                        break;
+                    }
+                }
+                
+                // إظهار أو إخفاء الصف بناءً على نتيجة البحث
+                row.style.display = match ? '' : 'none';
+            }
+        }
+
+        // ========== التقارير التاريخية ==========
+        function updateHistoryDates() {
+            const dateSelect = document.getElementById('historyDateSelect');
+            
+            // مسح الخيارات الحالية (مع الاحتفاظ بالخيار الأول)
+            while (dateSelect.children.length > 1) {
+                dateSelect.removeChild(dateSelect.lastChild);
+            }
+            
+            // جمع جميع التواريخ المسجلة في LocalStorage
+            const dates = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (key.startsWith('records_')) {
+                    const date = key.replace('records_', '');
+                    dates.push(date);
+                }
+            }
+            
+            // فرز التواريخ تنازليًا (الأحدث أولاً)
+            dates.sort((a, b) => new Date(b) - new Date(a));
+            
+            // إضافة التواريخ إلى القائمة المنسدلة
+            dates.forEach(date => {
+                // تخطي التاريخ الحالي لأنه معروض بالفعل
+                if (date === currentDate) return;
+                
+                const option = document.createElement('option');
+                option.value = date;
+                option.textContent = formatDateForDisplay(date);
+                dateSelect.appendChild(option);
+            });
+        }
+
+        function formatDateForDisplay(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('ar-SA', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        }
+
+        function loadHistoryRecords() {
+            const selectedDate = document.getElementById('historyDateSelect').value;
+            
+            if (!selectedDate) {
+                alert('يرجى اختيار تاريخ');
+                return;
+            }
+            
+            // تحميل السجلات للتاريخ المحدد
+            const historyRecords = localStorage.getItem(records_${selectedDate});
+            
+            if (historyRecords) {
+                const records = JSON.parse(historyRecords);
+                displayRecords(records, 'historyBody');
+                
+                // إظهار قسم السجلات التاريخية
+                document.getElementById('historyRecords').classList.remove('hidden');
+            } else {
+                alert('لا توجد سجلات لهذا التاريخ');
+            }
+        }
+
+        function showTodayRecords() {
+            // إخفاء قسم السجلات التاريخية
+            document.getElementById('historyRecords').classList.add('hidden');
+            
+            // إعادة تعيين القائمة المنسدلة للتواريخ
+            document.getElementById('historyDateSelect').selectedIndex = 0;
+        }
+
+        // ========== تصدير إلى Excel ==========
+        function exportTodayToExcel() {
+            const todayRecords = JSON.parse(localStorage.getItem(records_${currentDate}) || '[]');
+            exportToExcel(todayRecords, سجل_اليوم_${currentDate});
+        }
+
+        function exportHistoryToExcel() {
+            const selectedDate = document.getElementById('historyDateSelect').value;
+            
+            if (!selectedDate) {
+                alert('يرجى اختيار تاريخ أولاً');
+                return;
+            }
+            
+            const historyRecords = JSON.parse(localStorage.getItem(records_${selectedDate}) || '[]');
+            exportToExcel(historyRecords, سجل_${selectedDate});
+        }
+
+        function exportToExcel(records, fileName) {
+            // إذا لم توجد سجلات، عرض رسالة
+            if (records.length === 0) {
+                alert('لا توجد بيانات للتصدير');
+                return;
+            }
+            
+            // إعداد البيانات للتصدير
+            const data = [
+                ['التاريخ', 'الساعة', 'النوع', 'الوصف', 'الدخل', 'المصروف', 'المتبقي']
+            ];
+            
+            records.forEach(record => {
+                const row = [
+                    record.date,
+                    record.time,
+                    ${record.type === 'income' ? 'دخل' : 'مصروف'} - ${record.category},
+                    record.description,
+                    record.type === 'income' ? record.amount : '',
+                    record.type === 'expense' ? record.amount : '',
+                    record.balance
+                ];
+                data.push(row);
+            });
+            
+            // إنشاء مصنف Excel
+            const ws = XLSX.utils.aoa_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'السجل');
+            
+            // تصدير الملف
+            XLSX.writeFile(wb, ${fileName}.xlsx);
+        }
+
+        // ========== إدارة الوضع (نهاري/ليلي) ==========
+        function loadThemePreference() {
+            const savedTheme = localStorage.getItem('theme') || 'light-mode';
+            document.body.className = savedTheme;
+            updateThemeButton(savedTheme);
+        }
+
+        function toggleTheme() {
+            const currentTheme = document.body.className;
+            const newTheme = currentTheme === 'light-mode' ? 'dark-mode' : 'light-mode';
+            
+            document.body.className = newTheme;
+            localStorage.setItem('theme', newTheme);
+            updateThemeButton(newTheme);
+        }
+
+        function updateThemeButton(theme) {
+            const button = document.getElementById('themeToggle');
+            button.textContent = theme === 'light-mode' ? 'الوضع الليلي' : 'الوضع النهاري';
+        }
+
+        // ========== التاريخ والوقت ==========
+        function updateDateTime() {
+            const now = new Date();
+            const dateTimeString = now.toLocaleString('ar-SA', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            
+            document.getElementById('currentDateTime').textContent = dateTimeString;
+        }
+    </script>
+</body>
+</html>
